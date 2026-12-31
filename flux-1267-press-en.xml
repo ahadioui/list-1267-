@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:atom="http://w3.org" version="2.0" xmlns:atom="http://w3.org">
+  <channel>
+    <title>ISIL (Da’esh) and Al-Qaida Sanctions Committee (1267): Press Releases</title>
+    <link>https://un.org</link>
+    <description>Press releases of the Security Council Committee pursuant to resolutions 1267 (1999), 1989 (2011) and 2253 (2015).</description>
+    <language>en</language>
+    <lastBuildDate>Thu, 31 Dec 2026 13:59:13 +0000</lastBuildDate>
+    <atom:link href="https://github.io" rel="self" type="application/rss+xml" />
+  </channel>
+</rss>

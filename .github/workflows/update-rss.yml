@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Récupération du dépôt
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configuration de Python
         uses: actions/setup-python@v5
@@ -34,10 +36,10 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git fetch origin main
-          git reset --soft origin/main
           git add flux-1267-press-en.xml
           if ! git diff --staged --quiet; then
             git commit -m "Auto-update RSS feed"
-            git push --force-with-lease origin main
+            git fetch origin main
+            git rebase origin/main || git rebase --abort
+            git push --force origin main
           fi

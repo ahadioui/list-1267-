@@ -28,7 +28,7 @@ from urllib3.util.retry import Retry
 
 # ---------------------------------------------------------------- Réglages
 SOURCE = "https://main.un.org/securitycouncil/en/sanctions/1267/press-releases"
-FICHIER = "flux-1267-press-en.xml"
+FICHIER = "lux-1267-press-en (3).xml"
 DEPOT = "ahadioui/ahadioui.github.io"
 URL_FLUX = f"https://ahadioui.github.io/{FICHIER}"
 MAX_ARTICLES = 50   # les plus anciens au-delà de ce nombre sont retirés

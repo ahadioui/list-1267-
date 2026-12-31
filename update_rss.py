@@ -7,6 +7,7 @@ import re
 URL = "https://un.org"
 SELF_URL = "https://github.io"
 OUTPUT_FILE = "flux-1267-press-en.xml"
+ATOM_NS = "http://w3.org"
 
 def fetch_and_generate():
     headers = {"User-Agent": "Mozilla/5.0"}
@@ -14,8 +15,11 @@ def fetch_and_generate():
     resp.raise_for_status()
     soup = BeautifulSoup(resp.text, "html.parser")
 
-    ET.register_namespace("atom", "http://w3.org")
-    rss = ET.Element("rss", {"version": "2.0", "xmlns:atom": "http://w3.org"})
+    # Déclaration de l'espace de noms Atom officiel
+    ET.register_namespace("atom", ATOM_NS)
+    
+    # Création de l'élément racine sans dupliquer xmlns:atom
+    rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
 
     ET.SubElement(channel, "title").text = "ISIL (Da’esh) and Al-Qaida Sanctions Committee (1267): Press Releases"
@@ -23,7 +27,9 @@ def fetch_and_generate():
     ET.SubElement(channel, "description").text = "Press releases of the Security Council Committee pursuant to resolutions 1267 (1999), 1989 (2011) and 2253 (2015)."
     ET.SubElement(channel, "language").text = "en"
     ET.SubElement(channel, "lastBuildDate").text = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
-    ET.SubElement(channel, "{http://w3.org}link", {
+    
+    # Utilisation de la constante ATOM_NS pour la balise atom:link
+    ET.SubElement(channel, f"{{{ATOM_NS}}}link", {
         "href": SELF_URL,
         "rel": "self",
         "type": "application/rss+xml"

@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 import re
 
 URL = "https://un.org"
-SELF_URL = "https://github.io"
+SELF_URL = "https://ahadioui.github.io/flux-1718/flux-1267-press-en.xml"
 OUTPUT_FILE = "flux-1267-press-en.xml"
 ATOM_NS = "http://w3.org"
 
@@ -28,7 +28,7 @@ def fetch_and_generate():
     ET.SubElement(channel, "language").text = "en"
     ET.SubElement(channel, "lastBuildDate").text = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S +0000")
     
-    # Utilisation de la constante ATOM_NS pour la balise atom:link
+    # Balise atom:link auto-référencée
     ET.SubElement(channel, f"{{{ATOM_NS}}}link", {
         "href": SELF_URL,
         "rel": "self",

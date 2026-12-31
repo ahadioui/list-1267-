@@ -8,18 +8,12 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: rss-updater
-  cancel-in-progress: false
-
 jobs:
   update-feed:
     runs-on: ubuntu-latest
     steps:
       - name: Récupération du dépôt
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Configuration de Python
         uses: actions/setup-python@v5
@@ -32,14 +26,8 @@ jobs:
       - name: Exécution du script RSS
         run: python update_rss.py
 
-      - name: Enregistrement des modifications
-        run: |
-          git config --local user.email "github-actions[bot]@https://github.com"
-          git config --local user.name "github-actions[bot]"
-          git add flux-1267-press-en.xml
-          if ! git diff --staged --quiet; then
-            git commit -m "Auto-update RSS feed"
-            git fetch origin main
-            git rebase origin/main || git rebase --abort
-            git push --force origin main
-          fi
+      - name: Sauvegarde automatique sur GitHub
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Auto-update RSS feed"
+          file_pattern: flux-1267-press-en.xml

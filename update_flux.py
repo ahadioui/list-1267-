@@ -33,6 +33,8 @@ DEPOT = "ahadioui/list-1267-"
 URL_FLUX = f"https://ahadioui.github.io/list-1267-/{quote(FICHIER)}"
 MAX_ARTICLES = 50   # les plus anciens au-delà de ce nombre sont retirés
 MAX_PAGES = 5       # pages de la source lues au maximum par exécution
+ESSAIS = 3          # tentatives si l'ONU renvoie une page sans tableau
+PAUSE = 30          # secondes d'attente entre deux tentatives
 
 TITRE = "ISIL (Da’esh) and Al-Qaida Sanctions Committee (1267): Press Releases"
 DESCRIPTION = (
@@ -40,6 +42,8 @@ DESCRIPTION = (
     "1267 (1999), 1989 (2011) and 2253 (2015) concerning ISIL (Da’esh), Al-Qaida "
     "and associated individuals, groups, undertakings and entities."
 )
+# Repère des articles à compléter dès que la page du communiqué est lisible.
+PROVISOIRE = "Based on a shortened title; see the press release for full details."
 ATOM = "http://www.w3.org/2005/Atom"
 ET.register_namespace("atom", ATOM)
 
@@ -55,7 +59,7 @@ class Erreur(Exception):
 # ---------------------------------------------------------------- Lecture de l'ONU
 def creer_session():
     s = requests.Session()
-    s.headers["User-Agent"] = f"Mozilla/5.0 (compatible; flux-1267/1.0; +{URL_FLUX})"
+    s.headers["User-Agent"] = "Mozilla/5.0 (compatible; flux-1267/1.0; +https://ahadioui.github.io/)"
     s.headers["Accept-Language"] = "en"
     essais = Retry(total=4, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504),
                    allowed_methods=("GET",), raise_on_status=False)
@@ -96,18 +100,37 @@ def lire_tableau(html):
             "date": datetime(int(date[3]), MOIS[date[2].lower()], int(date[1]), 12,
                              tzinfo=timezone.utc),
             "lien": lien,
+            "titre_liste": nettoyer(a.get_text(" ")),
         })
     return articles
+
+
+def lire_premiere_page(session):
+    """Lit la première page ; réessaie si elle arrive sans tableau, puis explique l'échec."""
+    for essai in range(1, ESSAIS + 1):
+        html = telecharger(session, SOURCE)
+        lignes = lire_tableau(html)
+        if lignes:
+            return lignes
+        page = BeautifulSoup(html, "html.parser")
+        titre = nettoyer(page.title.get_text()) if page.title else "(sans titre)"
+        print(f"Essai {essai}/{ESSAIS} : page sans tableau. Titre : {titre} | "
+              f"{len(html)} caractères | Début : {nettoyer(page.get_text(' '))[:300]}",
+              file=sys.stderr)
+        if essai < ESSAIS:
+            time.sleep(PAUSE)
+    raise Erreur("aucun communiqué trouvé : la page de l'ONU a changé ou bloque l'accès.")
 
 
 def lire_source(session, connus):
     """Lit la première page, puis les suivantes si toutes les lignes sont nouvelles."""
     trouves = {}
     for page in range(MAX_PAGES):
-        lignes = lire_tableau(telecharger(session, SOURCE + (f"?page={page}" if page else "")))
+        if page == 0:
+            lignes = lire_premiere_page(session)
+        else:
+            lignes = lire_tableau(telecharger(session, f"{SOURCE}?page={page}"))
         if not lignes:
-            if page == 0:
-                raise Erreur("aucun communiqué trouvé : la page de l'ONU a changé ou bloque l'accès.")
             break
         for a in lignes:
             trouves.setdefault(a["symbole"], a)
@@ -128,12 +151,25 @@ def titre_complet(session, lien):
         texte = nettoyer(h1.get_text(" "))
         if re.search(r"Security Council|Committee|Resolution", texte, re.I):
             return texte
+    print(f"Attention, titre introuvable sur {lien}", file=sys.stderr)
     return None
 
 
-def rediger(symbole, titre):
+def rediger(symbole, titre, titre_liste=""):
     """Renvoie (title, description) dans le style du flux existant."""
-    if titre is None:  # sera complété automatiquement à la prochaine exécution
+    if titre is None and titre_liste and not titre_liste.endswith(("…", "...")):
+        titre = titre_liste  # le titre de la liste est entier
+    if titre is None:
+        # Titre coupé : on n'utilise que l'action et le nombre s'ils sont lisibles en entier.
+        # (« Four… » peut cacher « Fourteen », il est donc refusé.)
+        m = re.search(r"Sanctions Committee (Adds|Amends|Removes) "
+                      r"(?:([\w-]+) |(\w+teen|eleven|twelve)(?:…|\.\.\.))", titre_liste, re.I)
+        if m:
+            nombre = (m[2] or m[3]).lower()
+            resume = f"{m[1].lower()} {nombre} {'entry' if nombre in ('one', '1') else 'entries'}"
+            return (f"{symbole}: Sanctions Committee {resume} on its Sanctions List",
+                    f"{symbole}. The ISIL (Da’esh) and Al-Qaida Sanctions Committee {resume} "
+                    f"on its Sanctions List. {PROVISOIRE}")
         return (f"{symbole}: Sanctions Committee updates its Sanctions List",
                 f"{symbole}. Update to the ISIL (Da’esh) and Al-Qaida Sanctions List. "
                 "See the full press release for details.")
@@ -199,15 +235,16 @@ def mettre_a_jour(session, ancien_texte):
     changements, resultat = [], []
     for s in source:
         ancien = anciens.pop(s["symbole"], None)
-        incomplet = ancien and ancien["titre"].endswith("updates its Sanctions List")
+        vague = ancien and ancien["titre"].endswith("updates its Sanctions List")
+        incomplet = vague or (ancien and PROVISOIRE in (ancien["description"] or ""))
         if ancien and not incomplet:
             resultat.append(ancien)
             continue
         titre = titre_complet(session, s["lien"])
-        if ancien and titre is None:
+        s["titre"], s["description"] = rediger(s["symbole"], titre, s["titre_liste"])
+        if ancien and titre is None and (not vague or s["titre"] == ancien["titre"]):
             resultat.append(ancien)
             continue
-        s["titre"], s["description"] = rediger(s["symbole"], titre)
         resultat.append(s)
         changements.append(("Complété : " if ancien else "Nouveau : ") + s["titre"])
     resultat += anciens.values()  # articles plus anciens que la page lue

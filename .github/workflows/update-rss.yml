@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# Évite que deux exécutions simultanées ne créent de conflit Git
+concurrency:
+  group: rss-updater
+  cancel-in-progress: false
+
 jobs:
   update-feed:
     runs-on: ubuntu-latest
@@ -33,4 +38,8 @@ jobs:
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
           git add flux-1267-press-en.xml
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update RSS feed" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "Auto-update RSS feed"
+            git pull --rebase origin main
+            git push origin main
+          fi

@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import format_datetime, parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 import requests
 from bs4 import BeautifulSoup
@@ -28,9 +28,9 @@ from urllib3.util.retry import Retry
 
 # ---------------------------------------------------------------- Réglages
 SOURCE = "https://main.un.org/securitycouncil/en/sanctions/1267/press-releases"
-FICHIER = "lux-1267-press-en (3).xml"
-DEPOT = "ahadioui/ahadioui.github.io"
-URL_FLUX = f"https://ahadioui.github.io/{FICHIER}"
+FICHIER = "flux-1267-press-en (3).xml"
+DEPOT = "ahadioui/list-1267-"
+URL_FLUX = f"https://ahadioui.github.io/list-1267-/{quote(FICHIER)}"
 MAX_ARTICLES = 50   # les plus anciens au-delà de ce nombre sont retirés
 MAX_PAGES = 5       # pages de la source lues au maximum par exécution
 

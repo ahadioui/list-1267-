@@ -2,15 +2,12 @@ name: Mise a jour automatique du flux RSS
 
 on:
   schedule:
-    # S'exécute toutes les heures à la minute 0
     - cron: '0 * * * *'
-  # Permet aussi de lancer le script manuellement depuis l'onglet Actions
   workflow_dispatch:
 
 permissions:
   contents: write
 
-# Évite que deux exécutions simultanées ne créent de conflit Git
 concurrency:
   group: rss-updater
   cancel-in-progress: false
@@ -37,9 +34,10 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
+          git fetch origin main
+          git reset --soft origin/main
           git add flux-1267-press-en.xml
           if ! git diff --staged --quiet; then
             git commit -m "Auto-update RSS feed"
-            git pull --rebase origin main
-            git push origin main
+            git push --force-with-lease origin main
           fi
